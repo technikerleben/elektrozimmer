@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Mein Zimmermodell – Projektbegleitung</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blau:#3E5668;--orange:#D97A4A;--gruen:#7DBB6F;
+      --offwhite:#F5F4F1;--grau:#e8e6e1;
+      --text:#2a2a2a;--text-hell:#6b6b6b;
+      --schatten:0 2px 12px rgba(0,0,0,0.09);
+      --dc-rot:#c0392b;--dc-schwarz:#2c3e50;
+      --basis:#3a7bd5;--vertiefung:#D97A4A;--heraus:#7c5cbf;
+    }
+    body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:var(--offwhite);min-height:100vh;color:var(--text);font-size:16px;line-height:1.6}
+
+    /* HEADER */
+    .app-header{background:var(--blau);color:white;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.22);position:sticky;top:0;z-index:100}
+    .app-header h1{font-size:1.1rem;font-weight:700}
+    .header-rechts{display:flex;align-items:center;gap:8px}
+    .niveau-badge{color:white;padding:3px 11px;border-radius:12px;font-size:0.78rem;font-weight:700;background:var(--grau);color:#888}
+    .niveau-badge.b{background:var(--basis)}
+    .niveau-badge.v{background:var(--vertiefung)}
+    .niveau-badge.h{background:var(--heraus)}
+    .header-gruppe{font-size:0.82rem;opacity:0.85;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* FORTSCHRITT */
+    .gesamt-fortschritt{background:rgba(0,0,0,0.15);height:5px}
+    .fortschritt-balken{height:100%;background:var(--gruen);transition:width 0.5s ease}
+
+    /* NAV */
+    .phasen-nav{background:white;display:flex;border-bottom:2px solid var(--grau);overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:53px;z-index:99}
+    .phasen-nav::-webkit-scrollbar{display:none}
+    .phase-btn{flex:1;min-width:72px;padding:9px 4px 7px;border:none;background:none;cursor:pointer;font-size:0.71rem;font-weight:500;color:var(--text-hell);border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px}
+    .phase-btn .pi{font-size:1.1rem}
+    .phase-btn.aktiv{color:var(--blau);border-bottom-color:var(--orange);font-weight:700}
+
+    /* CONTENT */
+    .content{max-width:960px;margin:0 auto;padding:18px 14px 80px}
+    .screen{display:none}.screen.aktiv{display:block}
+
+    /* KARTEN */
+    .card{background:white;border-radius:14px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--schatten)}
+    .card-titel{font-size:1.05rem;font-weight:700;color:var(--blau);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+    .card p{margin-bottom:8px}.card p:last-child{margin-bottom:0}
+
+    /* NIVEAUAUSWAHL */
+    .niveau-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+    @media(max-width:520px){.niveau-grid{grid-template-columns:1fr}}
+    .niveau-karte{border:3px solid var(--grau);border-radius:14px;padding:16px 12px;cursor:pointer;transition:all 0.2s;background:white;text-align:center}
+    .niveau-karte:active{transform:scale(0.97)}
+    .niveau-karte.ausgewaehlt{box-shadow:0 0 0 3px rgba(0,0,0,0.15)}
+    .niveau-karte.b.ausgewaehlt{border-color:var(--basis);background:#f0f6ff}
+    .niveau-karte.v.ausgewaehlt{border-color:var(--vertiefung);background:#fff8f0}
+    .niveau-karte.h.ausgewaehlt{border-color:var(--heraus);background:#f8f0ff}
+    .niveau-karte .nk-icon{font-size:2rem;margin-bottom:6px}
+    .niveau-karte .nk-name{font-weight:700;font-size:1rem;margin-bottom:4px}
+    .niveau-karte.b .nk-name{color:var(--basis)}
+    .niveau-karte.v .nk-name{color:var(--vertiefung)}
+    .niveau-karte.h .nk-name{color:var(--heraus)}
+    .niveau-karte .nk-desc{font-size:0.82rem;color:var(--text-hell);line-height:1.4}
+
+    /* HINWEIS-BOX */
+    .hinweis-box{background:#fff8e1;border:2px solid #ffc107;border-radius:12px;padding:13px 15px;margin-bottom:14px;font-size:0.92rem}
+    .hinweis-box .hb-titel{font-weight:700;color:#856404;margin-bottom:5px;font-size:0.95rem}
+
+    /* KI-BILD */
+    .ki-bild-box{background:#f0f4f8;border-radius:12px;overflow:hidden;margin-bottom:14px}
+    .ki-bild-box img{width:100%;display:block;border-radius:12px 12px 0 0}
+    .ki-bild-img-ph{background:#dce6f0;height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-hell);font-size:0.9rem;gap:8px;border-radius:12px 12px 0 0}
+    .ki-hinweis{padding:10px 14px;font-size:0.8rem;color:var(--text-hell);display:flex;align-items:center;gap:6px}
+
+    /* CHECKLISTE */
+    .checkliste{list-style:none}
+    .checkliste li{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--grau)}
+    .checkliste li:last-child{border-bottom:none}
+    .check-box{width:30px;height:30px;min-width:30px;border:2px solid #ccc;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:all 0.2s;background:white;user-select:none}
+    .check-box.gecheckt{background:var(--gruen);border-color:var(--gruen);color:white}
+    .check-label{flex:1;font-size:0.93rem;padding-top:2px}
+    .check-label.gecheckt{text-decoration:line-through;color:var(--text-hell)}
+
+    /* NIVEAU-SICHTBARKEIT */
+    .nur-v,.nur-h{display:none}
+    .nv-aktiv .nur-v,.nh-aktiv .nur-v{display:flex}
+    .nh-aktiv .nur-h{display:flex}
+
+    /* STÜCKLISTE */
+    .sl-tabelle{width:100%;border-collapse:collapse;font-size:0.87rem}
+    .sl-tabelle th{background:var(--blau);color:white;padding:7px 9px;text-align:left}
+    .sl-tabelle td{padding:7px 9px;border-bottom:1px solid var(--grau)}
+    .sl-tabelle tr:last-child td{border-bottom:none}
+    .sl-tabelle .lk-row td{background:#f1f8f1}
+
+    /* SCHALTPLAN */
+    .schaltplan-box{background:#f8f9fa;border-radius:10px;padding:12px;text-align:center;margin:10px 0;overflow-x:auto}
+    .schaltplan-box svg{max-width:100%;height:auto}
+
+    /* BILDPLATZHALTER */
+    .bild-ph{background:#f0f4f8;border:2px dashed #b0bec5;border-radius:10px;padding:16px;text-align:center;color:var(--text-hell);margin:10px 0;font-size:0.88rem}
+    .bild-ph .bph-icon{font-size:1.8rem;display:block;margin-bottom:5px}
+
+    /* BOXEN */
+    .info-box{background:#e8f4fd;border-left:4px solid var(--blau);border-radius:0 10px 10px 0;padding:11px 14px;margin:10px 0;font-size:0.9rem}
+    .info-box strong{color:var(--blau)}
+    .up-box{background:#e3f2fd;border:2px solid var(--blau);border-radius:12px;padding:14px;margin:12px 0}
+    .up-box h4{color:var(--blau);margin-bottom:8px;font-size:0.97rem}
+    .lk-box{background:#e8f5e9;border:2px solid #4caf50;border-radius:12px;padding:14px;margin:12px 0}
+    .lk-box h4{color:#2e7d32;margin-bottom:8px;font-size:0.97rem}
+    .dc-box{border:2px solid var(--dc-rot);border-radius:12px;overflow:hidden;margin:12px 0}
+    .dc-header{background:var(--dc-rot);color:white;padding:11px 16px;display:flex;align-items:center;gap:10px}
+    .dc-header h3{font-size:0.95rem;font-weight:700}
+    .dc-body{padding:14px 16px;background:#fef9f9}
+    .dc-buchsen{display:flex;gap:12px;margin:10px 0}
+    .dc-buchse{flex:1;border-radius:10px;padding:12px;text-align:center}
+    .dc-buchse.rot{background:#fdecea;border:2px solid var(--dc-rot)}
+    .dc-buchse.sw{background:#f0f0f0;border:2px solid var(--dc-schwarz)}
+    .dc-buchse .db-icon{font-size:1.8rem;display:block;margin-bottom:4px}
+    .dc-buchse .db-label{font-weight:700;font-size:0.95rem;margin-bottom:2px}
+    .dc-buchse .db-info{font-size:0.78rem;color:var(--text-hell)}
+
+    /* MASSE-KARTE */
+    .masse-karte{background:var(--blau);color:white;border-radius:12px;padding:14px 16px;margin:10px 0}
+    .masse-karte h4{font-size:0.95rem;margin-bottom:8px;opacity:0.9}
+    .masse-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .masse-item{background:rgba(255,255,255,0.13);border-radius:8px;padding:9px 6px;text-align:center}
+    .masse-item .mv{font-size:1.1rem;font-weight:700}
+    .masse-item .ml{font-size:0.75rem;opacity:0.85;margin-top:2px}
+
+    /* DIN */
+    .din-kapitel{background:white;border-radius:14px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--schatten);border-left:5px solid var(--orange)}
+    .din-kapitel h3{font-size:1rem;font-weight:700;color:var(--orange);margin-bottom:10px}
+    .din-box{background:#fff8f0;border:1px solid #f5c6a0;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:0.9rem}
+    .zonen-tabelle{width:100%;border-collapse:collapse;font-size:0.87rem;margin:10px 0}
+    .zonen-tabelle th{background:var(--blau);color:white;padding:7px 9px;text-align:left}
+    .zonen-tabelle td{padding:7px 9px;border-bottom:1px solid var(--grau)}
+    .zonen-tabelle tr:last-child td{border-bottom:none}
+    .zonen-tabelle .val{font-weight:700;color:var(--orange)}
+    .norm-highlight{background:linear-gradient(135deg,#fff8f0,#fff3e0);border:2px solid var(--orange);border-radius:12px;padding:14px;margin:10px 0;text-align:center}
+    .norm-highlight .nh-title{font-size:2rem;font-weight:900;color:var(--orange)}
+    .norm-highlight .nh-sub{font-size:0.85rem;color:var(--text-hell);margin-top:4px}
+
+    /* TIPP */
+    details.tipp{background:#fffde7;border-left:4px solid #ffc107;border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0}
+    details.tipp summary{cursor:pointer;font-weight:700;color:#856404;font-size:0.9rem}
+    details.tipp p{margin-top:7px;font-size:0.88rem}
+
+    /* BUTTONS */
+    .btn{display:inline-flex;align-items:center;gap:5px;padding:10px 20px;border-radius:10px;font-size:0.97rem;font-weight:600;cursor:pointer;border:none;transition:opacity 0.2s,transform 0.1s;min-height:44px}
+    .btn:active{opacity:0.8;transform:scale(0.98)}
+    .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+    .btn-primary{background:var(--blau);color:white}
+    .btn-gruen{background:var(--gruen);color:white}
+    .btn-orange{background:var(--orange);color:white}
+    .btn-outline{background:white;color:var(--blau);border:2px solid var(--blau)}
+    .btn-sm{padding:7px 14px;font-size:0.85rem;min-height:36px}
+    .btn-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+
+    /* FELDER */
+    textarea.notiz{width:100%;font-size:16px;padding:11px;border:2px solid var(--grau);border-radius:10px;resize:vertical;min-height:80px;font-family:inherit;color:var(--text)}
+    textarea.notiz:focus{outline:none;border-color:var(--blau)}
+    input.txt{font-size:16px;padding:10px 13px;border:2px solid var(--grau);border-radius:8px;width:100%}
+    input.txt:focus{outline:none;border-color:var(--blau)}
+
+    /* WANDAUSWAHL */
+    .wahl-btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+    /* REFLEXION */
+    .ref-frage{margin-bottom:14px}
+    .ref-frage label{font-weight:600;font-size:0.92rem;display:block;margin-bottom:5px}
+    .sterne{display:flex;gap:10px}
+    .stern{font-size:1.7rem;cursor:pointer;filter:grayscale(1) opacity(0.5);transition:filter 0.2s}
+    .stern.aktiv{filter:none}
+
+    /* ABSCHLUSS */
+    .abschluss-box{text-align:center;padding:28px 18px}
+    .abschluss-box .ab-icon{font-size:3.5rem;margin-bottom:10px}
+    .abschluss-box h2{font-size:1.45rem;color:var(--blau);margin-bottom:8px}
+    .stats-box{background:var(--offwhite);border-radius:10px;padding:14px;margin:14px 0;text-align:left;font-size:0.9rem;line-height:1.9}
+    .naechster-box{background:#e8f5e9;border:2px solid var(--gruen);border-radius:12px;padding:16px;margin:14px 0;font-size:0.92rem}
+    .naechster-box h4{color:#2e7d32;margin-bottom:8px}
+
+    /* SNACKBAR */
+    .snackbar{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--blau);color:white;padding:10px 22px;border-radius:22px;font-size:0.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,0.28);transition:transform 0.3s ease;z-index:1000;white-space:nowrap}
+    .snackbar.sichtbar{transform:translateX(-50%) translateY(0)}
+
+    @media(max-width:580px){.content{padding:14px 10px 80px}.dc-buchsen{flex-direction:column}}
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>🏠 Mein Zimmermodell</h1>
+  <div class="header-rechts">
+    <span class="header-gruppe" id="anzeige-gruppe"></span>
+    <span class="niveau-badge" id="anzeige-niveau">Kein Niveau</span>
+  </div>
+</header>
+<div class="gesamt-fortschritt"><div class="fortschritt-balken" id="gesamt-balken" style="width:0%"></div></div>
+
+<nav class="phasen-nav">
+  <button class="phase-btn aktiv" onclick="wechsleScreen('niveau')" data-screen="niveau"><span class="pi">🎯</span>Niveau</button>
+  <button class="phase-btn" onclick="wechsleScreen('start')" data-screen="start"><span class="pi">🏠</span>Start</button>
+  <button class="phase-btn" onclick="wechsleScreen('planung')" data-screen="planung"><span class="pi">📐</span>Planen</button>
+  <button class="phase-btn" onclick="wechsleScreen('bauen')" data-screen="bauen"><span class="pi">🔨</span>Bauen</button>
+  <button class="phase-btn" onclick="wechsleScreen('verdrahten')" data-screen="verdrahten"><span class="pi">⚡</span>Verdrahten</button>
+  <button class="phase-btn" onclick="wechsleScreen('testen')" data-screen="testen"><span class="pi">✅</span>Testen</button>
+  <button class="phase-btn" onclick="wechsleScreen('reflexion')" data-screen="reflexion"><span class="pi">💭</span>Reflexion</button>
+  <button class="phase-btn" onclick="wechsleScreen('din')" data-screen="din"><span class="pi">🔎</span>DIN-Norm</button>
+</nav>
+
+<main class="content">
+
+<!-- ===== NIVEAU-AUSWAHL ===== -->
+<div class="screen aktiv" id="screen-niveau">
+
+  <div class="hinweis-box">
+    <div class="hb-titel">📱 Wichtiger Hinweis</div>
+    <p><strong>Jedes Teammitglied</strong> füllt diese App auf seinem eigenen iPad aus. Die Eingaben werden nur im Browser dieses iPads gespeichert – sie sind nicht für andere sichtbar.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-titel">🎯 Wähle dein Niveau</div>
+    <p style="margin-bottom:12px">Wähle das Niveau, das du dir zutraust. Du kannst es später jederzeit wechseln.</p>
+
+    <div class="niveau-grid">
+      <div class="niveau-karte b" onclick="waehleNiveau('basis')" id="nk-basis">
+        <div class="nk-icon">🟦</div>
+        <div class="nk-name">Basis</div>
+        <div class="nk-desc">Du lernst die Grundlagen. Alles wird einfach erklärt.</div>
+      </div>
+      <div class="niveau-karte v" onclick="waehleNiveau('vertiefung')" id="nk-vertiefung">
+        <div class="nk-icon">🟧</div>
+        <div class="nk-name">Vertiefung</div>
+        <div class="nk-desc">Du gehst einen Schritt weiter und baust mehr Stromkreise ein.</div>
+      </div>
+      <div class="niveau-karte h" onclick="waehleNiveau('herausforderung')" id="nk-herausforderung">
+        <div class="nk-icon">🟪</div>
+        <div class="nk-name">Herausforderung</div>
+        <div class="nk-desc">Du wendest DIN-Normen an und misst alles genau aus.</div>
+      </div>
+    </div>
+
+    <div id="niveau-weiter-hinweis" style="color:var(--text-hell);font-size:0.88rem;margin-top:8px;text-align:center">↑ Wähle zuerst ein Niveau aus</div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-niveau-weiter" onclick="wechsleScreen('start')" disabled>Weiter →</button>
+  </div>
+</div>
+
+<!-- ===== START ===== -->
+<div class="screen" id="screen-start">
+
+  <!-- KI-Bild Platzhalter -->
+  <div class="ki-bild-box">
+    <div class="ki-bild-img-ph" id="ki-bild-container">
+      <span style="font-size:2.5rem">🏠</span>
+      <span>Hier kommt das Bild: <strong>projekt.png</strong></span>
+      <span style="font-size:0.8rem">(Datei ins gleiche Verzeichnis wie diese HTML-Datei legen)</span>
+    </div>
+    <div class="ki-hinweis">
+      <span>🤖</span>
+      <span><strong>KI-generierte Darstellung</strong> – So könnte das fertige Projekt aussehen. Das Bild wurde von einer KI erstellt und zeigt kein echtes Modell.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-titel" id="start-titel">🏠 Willkommen!</div>
+    <!-- Basis -->
+    <div id="start-text-basis">
+      <p>Du baust ein <strong>Zimmer aus Holz</strong>. Das Zimmer hat Wände, einen Boden und eine Decke. Eine Seite ist offen – da kannst du reinschauen.</p>
+      <p>In das Zimmer baust du <strong>Licht</strong> ein. Das Licht ist eine LED. Du schaltest es mit einem Schalter an und aus.</p>
+      <p>Außerdem gibt es <strong>Steckdosen</strong>. Daran kannst du später echte kleine Geräte anschließen.</p>
+    </div>
+    <!-- Vertiefung -->
+    <div id="start-text-vertiefung" style="display:none">
+      <p>Du baust ein <strong>Zimmermodell aus Holzplatten</strong>. Die Vorderseite bleibt offen. Das Modell bekommt eine <strong>Gleichstrom-Elektroinstallation</strong>: schaltbare LEDs, DC-Steckdosen mit Bananenbuchsen.</p>
+      <p>Die Kabel verlaufen auf der <strong>Außenseite</strong> – so wie Kabel in echten Wänden hinter dem Putz liegen.</p>
+    </div>
+    <!-- Herausforderung -->
+    <div id="start-text-herausforderung" style="display:none">
+      <p>Du baust ein <strong>Zimmermodell</strong> im Maßstab <strong>1:15</strong> mit echter Gleichstrom-Elektroinstallation. Die Kabelführung auf der Außenseite simuliert die Unterputz-Verlegung.</p>
+      <p>Auf der Herausforderungs-Stufe wendest du <strong>DIN 18015</strong> an: alle Positionen werden nach Norm eingemessen und korrekt positioniert.</p>
+    </div>
+  </div>
+
+  <div class="masse-karte">
+    <h4 id="masse-titel">📏 Maße des Modells</h4>
+    <div class="masse-grid">
+      <div class="masse-item"><div class="mv">300 mm</div><div class="ml">Länge</div></div>
+      <div class="masse-item"><div class="mv">200 mm</div><div class="ml">Breite</div></div>
+      <div class="masse-item"><div class="mv">170 mm</div><div class="ml" id="hoehe-label">Höhe</div></div>
+    </div>
+    <p id="massstab-hinweis" style="display:none;margin-top:8px;font-size:0.82rem;opacity:0.85">Maßstab 1:15 | Real: 2 550 mm Höhe | 2 550 ÷ 15 = 170 mm</p>
+  </div>
+
+  <div class="card">
+    <div class="card-titel">👥 Dein Name oder Gruppenname</div>
+    <input type="text" class="txt" id="gruppenname" placeholder="z.B. Gruppe 3 – Max" maxlength="30">
+    <p style="margin-top:7px;font-size:0.82rem;color:var(--text-hell)">⚠️ Jedes Teammitglied füllt diese App auf seinem eigenen iPad aus. Die Eingaben werden nur auf diesem Gerät gespeichert.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-titel" id="ziel-titel">🌟 Mein Ziel für heute</div>
+    <div id="ziel-erklaerung-basis"><p style="font-size:0.88rem;margin-bottom:8px">Was willst du heute schaffen? Schreib einen Satz auf.</p></div>
+    <div id="ziel-erklaerung-rest" style="display:none"><p style="font-size:0.88rem;margin-bottom:8px">Was möchtest du am Ende dieser Stunde / dieses Projekts geschafft haben?</p></div>
+    <textarea class="notiz" id="ziel-heute" placeholder="Ich will heute ..."></textarea>
+    <p style="font-size:0.8rem;color:var(--text-hell);margin-top:6px">💡 Ein klares Ziel hilft dir, konzentriert zu bleiben.</p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('niveau')">← Niveau ändern</button>
+    <button class="btn btn-primary" onclick="wechsleScreen('planung')">Weiter: Planen →</button>
+  </div>
+</div>
+
+<!-- ===== PLANUNG ===== -->
+<div class="screen" id="screen-planung">
+
+  <!-- BASIS -->
+  <div id="pl-basis">
+    <div class="card">
+      <div class="card-titel">📐 Schritt 1: Planen</div>
+      <p>Zuerst überlegst du, wie dein Zimmer aussehen soll. Hak jede Aufgabe ab, wenn du sie erledigt hast.</p>
+    </div>
+    <div class="card">
+      <div class="card-titel">🪵 Das bekommst du</div>
+      <p>Du bekommst <strong>5 Holzplatten</strong>. Daraus baust du dein Zimmer. Eine Seite bleibt offen.</p>
+      <ul style="padding-left:18px;margin-top:8px;font-size:0.92rem;line-height:2">
+        <li>1× Boden (300 × 200 mm)</li>
+        <li>1× Decke (300 × 200 mm)</li>
+        <li>1× Rückwand (300 × 170 mm)</li>
+        <li>2× Seitenwand (200 × 170 mm)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-titel">🚪 Wo kommen Tür und Fenster hin?</div>
+      <p>Überlege: Wo willst du die Tür? Wo soll das Fenster sein? Wähle unten aus.</p>
+      <p style="font-size:0.85rem;font-weight:700;margin-bottom:5px;margin-top:10px">🚪 Tür – welche Wand?</p>
+      <div class="wahl-btn-group" id="tuer-gruppe">
+        <button class="btn btn-sm btn-outline" data-typ="tuer" data-wand="Rückwand" onclick="waehleWand('tuer','Rückwand')">Rückwand</button>
+        <button class="btn btn-sm btn-outline" data-typ="tuer" data-wand="Links" onclick="waehleWand('tuer','Links')">Links</button>
+        <button class="btn btn-sm btn-outline" data-typ="tuer" data-wand="Rechts" onclick="waehleWand('tuer','Rechts')">Rechts</button>
+      </div>
+      <p style="font-size:0.85rem;font-weight:700;margin-top:12px;margin-bottom:5px">🪟 Fenster – welche Wand?</p>
+      <div class="wahl-btn-group" id="fenster-gruppe">
+        <button class="btn btn-sm btn-outline" data-typ="fenster" data-wand="Rückwand" onclick="waehleWand('fenster','Rückwand')">Rückwand</button>
+        <button class="btn btn-sm btn-outline" data-typ="fenster" data-wand="Links" onclick="waehleWand('fenster','Links')">Links</button>
+        <button class="btn btn-sm btn-outline" data-typ="fenster" data-wand="Rechts" onclick="waehleWand('fenster','Rechts')">Rechts</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-titel">💡 Was kommt rein?</div>
+      <p>Überlege und zeichne auf Papier:</p>
+      <ul style="padding-left:18px;margin:8px 0;font-size:0.92rem;line-height:2">
+        <li>Wo soll die Lampe (LED) an der Decke sein?</li>
+        <li>Wo soll der Lichtschalter an der Wand sein?</li>
+        <li>Wo soll die Steckdose sein?</li>
+      </ul>
+      <ul class="checkliste">
+        <li data-id="p1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe Tür und Fenster eingezeichnet.</span></li>
+        <li data-id="p2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe die Lampe, den Schalter und die Steckdose eingezeichnet.</span></li>
+        <li data-id="p3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe aufgeschrieben, was ich brauche (Stückliste).</span></li>
+      </ul>
+      <details class="tipp"><summary>💡 Tipp: Wo kommt der Schalter hin?</summary><p>In echten Zimmern ist der Lichtschalter immer <strong>neben der Tür</strong> – auf der Seite, wo die Tür aufgeht. So findest du ihn im Dunkeln leichter.</p></details>
+    </div>
+  </div>
+
+  <!-- VERTIEFUNG / HERAUSFORDERUNG -->
+  <div id="pl-vh" style="display:none">
+    <div class="card">
+      <div class="card-titel">📐 Phase 1: Planen</div>
+      <p id="pl-vh-intro"></p>
+    </div>
+    <div class="card">
+      <div class="card-titel">🪵 Eure 5 Holzplatten (alle Maße in mm)</div>
+      <ul style="padding-left:18px;margin-top:6px;font-size:0.9rem;line-height:2">
+        <li>Boden: 300 × 200 mm</li>
+        <li>Decke: 300 × 200 mm</li>
+        <li>Rückwand: 300 × 170 mm</li>
+        <li>Seitenwand links + rechts: je 200 × 170 mm</li>
+        <li>Vorderseite: <em>offen</em></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-titel">🚪 Wo sollen Tür und Fenster hin?</div>
+      <p style="font-size:0.85rem;font-weight:700;margin-bottom:5px">🚪 Tür – an welcher Wand?</p>
+      <div class="wahl-btn-group" id="tuer-gruppe2">
+        <button class="btn btn-sm btn-outline" data-typ="tuer2" data-wand="Rückwand" onclick="waehleWand('tuer','Rückwand')">Rückwand</button>
+        <button class="btn btn-sm btn-outline" data-typ="tuer2" data-wand="Links" onclick="waehleWand('tuer','Links')">Links</button>
+        <button class="btn btn-sm btn-outline" data-typ="tuer2" data-wand="Rechts" onclick="waehleWand('tuer','Rechts')">Rechts</button>
+      </div>
+      <p style="font-size:0.85rem;font-weight:700;margin-top:12px;margin-bottom:5px">🪟 Fenster – an welcher Wand?</p>
+      <div class="wahl-btn-group" id="fenster-gruppe2">
+        <button class="btn btn-sm btn-outline" data-typ="fenster2" data-wand="Rückwand" onclick="waehleWand('fenster','Rückwand')">Rückwand</button>
+        <button class="btn btn-sm btn-outline" data-typ="fenster2" data-wand="Links" onclick="waehleWand('fenster','Links')">Links</button>
+        <button class="btn btn-sm btn-outline" data-typ="fenster2" data-wand="Rechts" onclick="waehleWand('fenster','Rechts')">Rechts</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-titel">📋 Planungs-Checkliste</div>
+      <ul class="checkliste">
+        <li data-id="pv1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">LEDs (Deckenlampen), Schalter und DC-Steckdosen eingezeichnet.</span></li>
+        <li data-id="pv2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Kabelpfade eingezeichnet – nur senkrecht und waagerecht!</span></li>
+        <li data-id="pv3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Position der Lüsterklemmen (Verteiler, Außenwand) geplant.</span></li>
+        <li data-id="pv4"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Stückliste ausgefüllt.</span></li>
+        <li class="nur-v nur-h" data-id="pv5"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Mehrere unabhängige Stromkreise geplant (verschiedene Lampen).</span></li>
+        <li class="nur-h" data-id="pv6"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label"><strong>DIN 18015:</strong> Normaßen nachgeschlagen (→ DIN-Norm-Seite) und für das Modell berechnet.</span></li>
+      </ul>
+    </div>
+    <!-- Maßstab-Tabelle nur Herausforderung -->
+    <div id="pl-massstab" style="display:none">
+      <div class="card" style="border-left:4px solid var(--heraus)">
+        <div class="card-titel" style="color:var(--heraus)">📏 Normaßen im Modell (Maßstab 1:15)</div>
+        <div class="info-box" style="margin-bottom:10px"><strong>Formel:</strong> Modellmaß = reales Maß ÷ 15</div>
+        <table class="zonen-tabelle">
+          <thead><tr><th>Element</th><th>Real (mm)</th><th>Modell (mm)</th></tr></thead>
+          <tbody>
+            <tr><td>💡 Lichtschalter Höhe</td><td>1 050</td><td class="val">70 mm</td></tr>
+            <tr><td>🔌 Steckdose Höhe</td><td>300</td><td class="val">20 mm</td></tr>
+            <tr><td>↔ Abstand Schalter–Tür</td><td>150</td><td class="val">10 mm</td></tr>
+            <tr><td>Zone Boden</td><td>0–300</td><td class="val">0–20 mm</td></tr>
+            <tr><td>Zone Decke</td><td>0–300</td><td class="val">0–20 mm</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:10px;font-size:0.85rem">Mehr Hintergrund → <button class="btn btn-sm btn-orange" onclick="wechsleScreen('din')" style="margin-left:4px">🔎 DIN-Norm-Seite</button></p>
+      </div>
+    </div>
+    <!-- Stückliste -->
+    <div class="card">
+      <div class="card-titel">🛒 Stückliste</div>
+      <table class="sl-tabelle">
+        <thead><tr><th>Bauteil</th><th>Menge</th><th>Wozu?</th></tr></thead>
+        <tbody>
+          <tr><td>Holzplatten-Set</td><td>1 Set (5 Stk.)</td><td>Wände, Boden, Decke</td></tr>
+          <tr><td>LED (weiß oder gelb)</td><td>2–4</td><td>Deckenlampen</td></tr>
+          <tr><td>Vorwiderstand 220 Ω</td><td>1 pro LED</td><td>Schutz für die LED</td></tr>
+          <tr><td>Kippschalter oder Taster</td><td>2–3</td><td>Lichtschalter</td></tr>
+          <tr><td>Bananenbuchse <strong style="color:var(--dc-rot)">ROT</strong></td><td>2–4</td><td>Plus-Pol der Steckdose (+)</td></tr>
+          <tr><td>Bananenbuchse <strong>SCHWARZ</strong></td><td>2–4</td><td>Minus-Pol der Steckdose (–)</td></tr>
+          <tr><td>Bananenstecker-Kabel</td><td>3–5</td><td>Verbraucher anschließen</td></tr>
+          <tr><td>Batteriehalter 3×AA (4,5 V)</td><td>1</td><td>Stromversorgung</td></tr>
+          <tr><td>Kabel rot, ca. 1,5 m</td><td>1</td><td>Plus-Leitung</td></tr>
+          <tr><td>Kabel schwarz, ca. 1,5 m</td><td>1</td><td>Minus-Leitung</td></tr>
+          <tr class="lk-row"><td>Lüsterklemmen (2–3-polig)</td><td>4–6</td><td>Verteiler (Unterputz-Simulation)</td></tr>
+          <tr><td>Holzleim + Klebeband</td><td>nach Bedarf</td><td>Platten verbinden, Kabel fixieren</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Stückliste Basis -->
+  <div id="pl-stueckliste-basis" style="display:none">
+    <div class="card">
+      <div class="card-titel">🛒 Was brauchst du?</div>
+      <table class="sl-tabelle">
+        <thead><tr><th>Bauteil</th><th>Anzahl</th><th>Wozu?</th></tr></thead>
+        <tbody>
+          <tr><td>5 Holzplatten</td><td>1 Set</td><td>Dein Zimmer</td></tr>
+          <tr><td>LED (Lämpchen)</td><td>1–2</td><td>Dein Licht</td></tr>
+          <tr><td>Widerstand 220 Ω</td><td>1 pro LED</td><td>Schützt das Lämpchen</td></tr>
+          <tr><td>Schalter</td><td>1–2</td><td>Licht an/aus</td></tr>
+          <tr><td>Rote Buchse</td><td>1–2</td><td>Steckdose Plus (+)</td></tr>
+          <tr><td>Schwarze Buchse</td><td>1–2</td><td>Steckdose Minus (–)</td></tr>
+          <tr><td>Bananenstecker-Kabel</td><td>2–3</td><td>Geräte anschließen</td></tr>
+          <tr><td>Batteriehalter (4,5 V)</td><td>1</td><td>Strom</td></tr>
+          <tr><td>Kabel rot + schwarz</td><td>je 1 m</td><td>Verbindungen</td></tr>
+          <tr><td>Holzleim + Klebeband</td><td>etwas</td><td>Kleben und fixieren</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('start')">← Zurück</button>
+    <button class="btn btn-primary" onclick="wechsleScreen('bauen')">Weiter: Bauen →</button>
+  </div>
+</div>
+
+<!-- ===== BAUEN ===== -->
+<div class="screen" id="screen-bauen">
+
+  <!-- BASIS -->
+  <div id="b-basis">
+    <div class="card">
+      <div class="card-titel">🔨 Schritt 2: Bauen</div>
+      <p><strong>Wichtig:</strong> Erst bohren und sägen – dann erst kleben!</p>
+    </div>
+    <div class="card">
+      <div class="card-titel">📋 Deine Aufgaben</div>
+      <ul class="checkliste">
+        <li data-id="b1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe alle Holzplatten beschriftet: Boden, Decke, Rückwand, Seite links, Seite rechts.</span></li>
+        <li data-id="b2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe die Tür und das Fenster auf die Holzplatten aufgezeichnet und ausgesägt.</span></li>
+        <li data-id="b3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe Löcher gebohrt: für die LED (Decke), den Schalter und die Buchsen (Wand).</span></li>
+        <li data-id="b4"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe den Weg der Kabel auf der Außenseite eingezeichnet (nur gerade Linien, keine Diagonalen).</span></li>
+        <li data-id="b5"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Ich habe die Platten mit Holzleim zusammengeklebt und gewartet, bis der Leim trocken ist.</span></li>
+        <li data-id="b6"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Das Zimmer steht gerade und stabil.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-titel">🔌 Wie verlaufen die Kabel?</div>
+      <p>Die Kabel kleben auf der <strong>Außenseite</strong> der Holzwände. So siehst du, wo die Kabel in einem echten Zimmer hinter der Wand langlaufen würden.</p>
+      <ul style="padding-left:18px;margin-top:8px;font-size:0.92rem;line-height:2">
+        <li><strong style="color:var(--dc-rot)">Rotes Kabel</strong> = Plus (+)</li>
+        <li><strong>Schwarzes Kabel</strong> = Minus (–)</li>
+        <li>Kabel immer <strong>gerade</strong> verlegen – nie schräg!</li>
+        <li>Kabel mit Klebeband fest ankleben</li>
+      </ul>
+      <details class="tipp"><summary>💡 Warum auf der Außenseite?</summary><p>In einem echten Haus liegen die Kabel hinter dem Putz in der Wand. Das nennt man <strong>Unterputz-Verlegung</strong>. Bei deinem Modell zeigst du das, indem die Kabel auf der Rückseite der Wände verlaufen.</p></details>
+    </div>
+  </div>
+
+  <!-- VERTIEFUNG / HERAUSFORDERUNG -->
+  <div id="b-vh" style="display:none">
+    <div class="card">
+      <div class="card-titel">🔨 Phase 2: Bauen</div>
+      <p>Reihenfolge: <strong>Erst alle Löcher bohren und Ausschnitte sägen – dann erst leimen!</strong></p>
+    </div>
+    <div class="up-box">
+      <h4>🧱 Kabelführung = Unterputz-Simulation</h4>
+      <p style="font-size:0.9rem">In echten Gebäuden verlaufen Kabel unsichtbar <strong>hinter dem Putz</strong>. Im Modell simuliert ihr das: Kabel werden auf der <strong>Außenseite</strong> der Holzplatten verlegt und durch kleine Bohrungen nach innen geführt.</p>
+    </div>
+    <div class="card">
+      <div class="card-titel">📋 Bau-Checkliste</div>
+      <ul class="checkliste">
+        <li data-id="bv1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Alle 5 Holzplatten beschriftet.</span></li>
+        <li data-id="bv2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Tür und Fenster auf den richtigen Platten markiert und ausgesägt.</span></li>
+        <li data-id="bv3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Löcher gebohrt: LEDs (Decke), Schalter, Buchsen (Wände).</span></li>
+        <li data-id="bv4"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Kabelpfade auf der Außenseite eingezeichnet – nur senkrecht/waagerecht!</span></li>
+        <li data-id="bv5"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Platten mit Holzleim zusammengesetzt, Trocknungszeit abgewartet.</span></li>
+        <li data-id="bv6"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Zimmer steht stabil und im rechten Winkel.</span></li>
+        <li class="nur-h" data-id="bv7"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label"><strong>Herausforderung:</strong> Schalter bei <strong>70 mm</strong>, Steckdosen bei <strong>20 mm</strong> Höhe eingemessen und markiert.</span></li>
+      </ul>
+    </div>
+    <div class="lk-box">
+      <h4>🟩 Lüsterklemmen als Verteiler</h4>
+      <p style="font-size:0.9rem">Lüsterklemmen sitzen auf der <strong>Außenseite</strong> der Holzwände. Sie simulieren <strong>Verteilerdosen</strong>, die in echten Wänden unter dem Putz sitzen und Kabel miteinander verbinden.</p>
+      <ul style="padding-left:18px;margin-top:8px;font-size:0.88rem;line-height:1.9">
+        <li>Plus-Klemmen und Minus-Klemmen immer getrennt halten</li>
+        <li>Kabel mit kleinem Schlitzschraubenzieher einspannen</li>
+        <li>Lüsterklemme fest an der Wand befestigen</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('planung')">← Zurück</button>
+    <button class="btn btn-primary" onclick="wechsleScreen('verdrahten')">Weiter: Verdrahten →</button>
+  </div>
+</div>
+
+<!-- ===== VERDRAHTEN ===== -->
+<div class="screen" id="screen-verdrahten">
+
+  <!-- DC-Steckdosen – alle Niveaus -->
+  <div class="dc-box">
+    <div class="dc-header"><span style="font-size:1.5rem">🔌</span><h3 id="dc-titel">Die Steckdosen: Rot und Schwarz</h3></div>
+    <div class="dc-body">
+      <div id="dc-text-basis"><p style="font-size:0.9rem;margin-bottom:10px">Die Steckdose besteht aus <strong>zwei Buchsen</strong>: einer roten und einer schwarzen. Du kannst dort ein kleines Gerät mit Bananensteckern einstecken.</p></div>
+      <div id="dc-text-vh" style="display:none"><p style="font-size:0.9rem;margin-bottom:10px">Das Zimmer arbeitet mit <strong>Gleichstrom (DC)</strong>, 4,5 V. An die Bananenbuchsen können echte Verbraucher angeschlossen werden.</p></div>
+      <div class="dc-buchsen">
+        <div class="dc-buchse rot"><span class="db-icon">🔴</span><div class="db-label">ROT</div><div class="db-info">Plus-Pol (+)<br>4,5 V</div></div>
+        <div class="dc-buchse sw"><span class="db-icon">⚫</span><div class="db-label">SCHWARZ</div><div class="db-info">Minus-Pol (–)<br>Masse</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BASIS -->
+  <div id="v-basis">
+    <div class="card">
+      <div class="card-titel">⚡ Schritt 3: Verkabeln</div>
+      <p>Jetzt verbindest du alles mit Kabeln. Rot ist immer Plus (+). Schwarz ist immer Minus (–).</p>
+    </div>
+    <div class="card">
+      <div class="card-titel">🔋 So funktioniert deine Schaltung</div>
+      <div class="schaltplan-box">
+        <svg viewBox="0 0 420 130" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <rect x="10" y="45" width="65" height="38" rx="7" fill="#3E5668"/>
+          <text x="42" y="63" text-anchor="middle" fill="white" font-size="10" font-weight="bold">Batterie</text>
+          <text x="42" y="75" text-anchor="middle" fill="white" font-size="9">4,5 V</text>
+          <line x1="75" y1="55" x2="140" y2="55" stroke="#e74c3c" stroke-width="2.5"/>
+          <text x="107" y="50" font-size="9" fill="#e74c3c" text-anchor="middle">rot (+)</text>
+          <rect x="140" y="42" width="60" height="26" rx="5" fill="white" stroke="#3E5668" stroke-width="2"/>
+          <text x="170" y="59" text-anchor="middle" fill="#3E5668" font-size="10" font-weight="bold">Schalter</text>
+          <line x1="200" y1="55" x2="258" y2="55" stroke="#e74c3c" stroke-width="2.5"/>
+          <rect x="258" y="42" width="55" height="26" rx="5" fill="white" stroke="#D97A4A" stroke-width="2"/>
+          <text x="285" y="56" text-anchor="middle" fill="#D97A4A" font-size="9" font-weight="bold">220 Ω</text>
+          <text x="285" y="65" text-anchor="middle" fill="#D97A4A" font-size="8">Widerstand</text>
+          <line x1="313" y1="55" x2="350" y2="55" stroke="#e74c3c" stroke-width="2.5"/>
+          <circle cx="368" cy="55" r="17" fill="white" stroke="#f1c40f" stroke-width="2.5"/>
+          <text x="368" y="52" text-anchor="middle" fill="#f1c40f" font-size="10" font-weight="bold">LED</text>
+          <text x="368" y="63" text-anchor="middle" fill="#f1c40f" font-size="9">💡</text>
+          <line x1="368" y1="72" x2="368" y2="100" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="368" y1="100" x2="10" y2="100" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="10" y1="100" x2="10" y2="83" stroke="#2c3e50" stroke-width="2.5"/>
+          <text x="189" y="113" text-anchor="middle" font-size="9" fill="#2c3e50">schwarz (–)</text>
+          <!-- Buchsen Abzweig -->
+          <line x1="200" y1="55" x2="200" y2="30" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <rect x="182" y="18" width="36" height="16" rx="3" fill="#fdecea" stroke="#e74c3c" stroke-width="1.5"/>
+          <text x="200" y="30" text-anchor="middle" font-size="7" fill="#c0392b" font-weight="bold">ROT (+)</text>
+          <line x1="200" y1="100" x2="200" y2="118" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <rect x="182" y="118" width="36" height="14" rx="3" fill="#f0f0f0" stroke="#2c3e50" stroke-width="1.5"/>
+          <text x="200" y="128" text-anchor="middle" font-size="7" fill="#2c3e50" font-weight="bold">SCHW(–)</text>
+        </svg>
+      </div>
+      <ul class="checkliste">
+        <li data-id="v1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Der Batteriehalter ist eingebaut.</span></li>
+        <li data-id="v2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Die LED und der Widerstand (220 Ω) sind angeschlossen.</span></li>
+        <li data-id="v3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Der Schalter unterbricht das rote Kabel (Plus).</span></li>
+        <li data-id="v4"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Die rote Buchse (+) und die schwarze Buchse (–) sind angeschlossen.</span></li>
+        <li data-id="v5"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Alle Kabel kleben fest auf der Außenseite – nur gerade Linien!</span></li>
+      </ul>
+      <details class="tipp"><summary>💡 Die LED leuchtet nicht?</summary><p>Das <strong>längere Bein</strong> der LED kommt an <strong>Plus (+)</strong>. Das kurze Bein an Minus (–). Wenn sie nicht leuchtet, drehe die LED einfach um!</p></details>
+    </div>
+  </div>
+
+  <!-- VERTIEFUNG / HERAUSFORDERUNG -->
+  <div id="v-vh" style="display:none">
+    <div class="card">
+      <div class="card-titel">⚡ Phase 3: Verdrahten</div>
+      <p>Kabel verlaufen auf der Außenseite. <strong style="color:var(--dc-rot)">Rot = Plus (+)</strong> &nbsp;|&nbsp; <strong>Schwarz = Minus (–)</strong></p>
+    </div>
+    <div class="card">
+      <div class="card-titel">🔋 Schaltplan</div>
+      <div class="schaltplan-box">
+        <svg viewBox="0 0 520 155" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <rect x="14" y="55" width="65" height="40" rx="7" fill="#3E5668"/>
+          <text x="46" y="74" text-anchor="middle" fill="white" font-size="10" font-weight="bold">Batterie</text>
+          <text x="46" y="86" text-anchor="middle" fill="white" font-size="9">4,5 V DC</text>
+          <line x1="79" y1="64" x2="155" y2="64" stroke="#e74c3c" stroke-width="2.5"/>
+          <text x="117" y="59" font-size="9" fill="#e74c3c" text-anchor="middle">rot (+)</text>
+          <rect x="155" y="50" width="62" height="28" rx="5" fill="white" stroke="#3E5668" stroke-width="2"/>
+          <text x="186" y="68" text-anchor="middle" fill="#3E5668" font-size="10" font-weight="bold">Schalter</text>
+          <line x1="217" y1="64" x2="282" y2="64" stroke="#e74c3c" stroke-width="2.5"/>
+          <rect x="282" y="50" width="62" height="28" rx="5" fill="white" stroke="#D97A4A" stroke-width="2"/>
+          <text x="313" y="65" text-anchor="middle" fill="#D97A4A" font-size="9" font-weight="bold">220 Ω</text>
+          <text x="313" y="75" text-anchor="middle" fill="#D97A4A" font-size="8">Widerstand</text>
+          <line x1="344" y1="64" x2="390" y2="64" stroke="#e74c3c" stroke-width="2.5"/>
+          <circle cx="410" cy="64" r="19" fill="white" stroke="#f1c40f" stroke-width="2.5"/>
+          <text x="410" y="61" text-anchor="middle" fill="#f1c40f" font-size="10" font-weight="bold">LED</text>
+          <text x="410" y="73" text-anchor="middle" fill="#f1c40f" font-size="9">💡</text>
+          <line x1="410" y1="83" x2="410" y2="120" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="410" y1="120" x2="14" y2="120" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="14" y1="120" x2="14" y2="95" stroke="#2c3e50" stroke-width="2.5"/>
+          <text x="212" y="133" text-anchor="middle" font-size="9" fill="#2c3e50">schwarz (–)</text>
+          <line x1="235" y1="64" x2="235" y2="34" stroke="#e74c3c" stroke-width="1.8" stroke-dasharray="4,3"/>
+          <line x1="235" y1="120" x2="235" y2="142" stroke="#2c3e50" stroke-width="1.8" stroke-dasharray="4,3"/>
+          <rect x="455" y="50" width="52" height="28" rx="4" fill="#e8f5e9" stroke="#4caf50" stroke-width="2"/>
+          <text x="481" y="63" text-anchor="middle" fill="#2e7d32" font-size="8" font-weight="bold">Lüster-</text>
+          <text x="481" y="73" text-anchor="middle" fill="#2e7d32" font-size="8" font-weight="bold">klemme</text>
+          <line x1="429" y1="64" x2="455" y2="64" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <rect x="215" y="22" width="40" height="18" rx="4" fill="#fdecea" stroke="#e74c3c" stroke-width="2"/>
+          <text x="235" y="35" text-anchor="middle" font-size="8" fill="#c0392b" font-weight="bold">ROT (+)</text>
+          <rect x="215" y="142" width="40" height="16" rx="4" fill="#f0f0f0" stroke="#2c3e50" stroke-width="2"/>
+          <text x="235" y="153" text-anchor="middle" font-size="8" fill="#2c3e50" font-weight="bold">SCHW(–)</text>
+        </svg>
+      </div>
+      <ul class="checkliste">
+        <li data-id="vv1"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Batteriehalter (Sicherungskasten) eingebaut.</span></li>
+        <li data-id="vv2"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">LED und Vorwiderstand 220 Ω angeschlossen.</span></li>
+        <li data-id="vv3"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Schalter in der Plus-Leitung, neben der Tür eingebaut.</span></li>
+        <li data-id="vv4"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Rote Bananenbuchse (+) und schwarze Bananenbuchse (–) als DC-Steckdose angeschlossen.</span></li>
+        <li data-id="vv5"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Lüsterklemmen auf der Außenwand befestigt und Kabel verbunden.</span></li>
+        <li data-id="vv6"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Alle Kabel auf der Außenseite fixiert – nur senkrecht/waagerecht.</span></li>
+        <li class="nur-v nur-h" data-id="vv7"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label">Zweiter Stromkreis mit eigenem Schalter und LED aufgebaut (Parallelschaltung).</span></li>
+        <li class="nur-h" data-id="vv8"><div class="check-box" onclick="toggleCheck(this)"></div><span class="check-label"><strong>Herausforderung:</strong> Schalter bei 70 mm Höhe, Steckdose bei 20 mm Höhe eingebaut.</span></li>
+      </ul>
+      <details class="tipp"><summary>💡 LED leuchtet nicht?</summary><p>Langes Bein → Plus (+). Kurzes Bein → Minus (–). LED umdrehen! Vorwiderstand korrekt eingebaut?</p></details>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('bauen')">← Zurück</button>
+    <button class="btn btn-primary" onclick="wechsleScreen('testen')">Weiter: Testen →</button>
+  </div>
+</div>
+
+<!-- ===== TESTEN ===== -->
+<div class="screen" id="screen-testen">
+  <div class="card">
+    <div class="card-titel" id="test-titel">✅ Schritt 4: Testen</div>
+    <p id="test-intro"></p>
+  </div>
+  <div class="card">
+    <div class="card-titel">🔍 Funktionstest</div>
+    <ul class="checkliste" id="test-liste">
+      <li data-id="t1"><div class="check-box" onclick="toggleCheck(this);pruefeTest()"></div><span class="check-label" id="t1-label">Die LED leuchtet, wenn der Schalter an ist.</span></li>
+      <li data-id="t2"><div class="check-box" onclick="toggleCheck(this);pruefeTest()"></div><span class="check-label" id="t2-label">Der Schalter funktioniert sicher.</span></li>
+      <li data-id="t3"><div class="check-box" onclick="toggleCheck(this);pruefeTest()"></div><span class="check-label">An der roten Buchse (+) liegt Strom an – ein angeschlossenes Gerät funktioniert.</span></li>
+      <li data-id="t4"><div class="check-box" onclick="toggleCheck(this);pruefeTest()"></div><span class="check-label" id="t4-label">Alle Kabel sitzen fest und verlaufen ordentlich auf der Außenseite.</span></li>
+    </ul>
+  </div>
+  <div class="card" id="fertig-box" style="display:none">
+    <div class="card-titel" style="color:var(--gruen)">🎉 Geschafft! Das Projekt ist fertig.</div>
+    <p>Alles funktioniert. Sprich jetzt mit deiner Lehrkraft, was ihr als nächstes hinzufügen möchtet!</p>
+  </div>
+  <div class="card">
+    <div class="card-titel" id="praes-titel">🎤 Präsentation</div>
+    <ul id="praes-fragen-basis" style="font-size:0.92rem;padding-left:18px;line-height:2;margin-bottom:10px">
+      <li>Was hast du gebaut? Beschreibe es kurz.</li>
+      <li>Wie schaltest du das Licht an?</li>
+      <li>Was kann man an die Steckdose anschließen?</li>
+    </ul>
+    <ul id="praes-fragen-vh" style="font-size:0.88rem;padding-left:18px;line-height:2;margin-bottom:10px;display:none">
+      <li>Was stellt euer Zimmer dar?</li>
+      <li>Warum verlaufen die Kabel auf der Außenseite?</li>
+      <li>Was simulieren die Lüsterklemmen in der Realität?</li>
+      <li>Was kann man an die DC-Steckdosen anschließen?</li>
+    </ul>
+    <textarea class="notiz" id="praes-notizen" placeholder="Deine Stichpunkte ..."></textarea>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('verdrahten')">← Zurück</button>
+    <button class="btn btn-gruen" onclick="wechsleScreen('reflexion')">Weiter: Reflexion →</button>
+  </div>
+</div>
+
+<!-- ===== REFLEXION ===== -->
+<div class="screen" id="screen-reflexion">
+  <div class="card">
+    <div class="card-titel">💭 Reflexion</div>
+    <p id="ref-intro"></p>
+  </div>
+  <div class="card">
+    <div class="card-titel">🎯 Habe ich mein Ziel erreicht?</div>
+    <div style="background:var(--offwhite);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:0.9rem">
+      <strong>Mein Ziel war:</strong> <span id="ziel-anzeige" style="font-style:italic;color:var(--text-hell)">–</span>
+    </div>
+    <div class="ref-frage">
+      <label id="ref-ziel-label">Wie gut habe ich mein Ziel erreicht?</label>
+      <div class="sterne" id="sterne-ziel">
+        <span class="stern" onclick="waehleStern('ziel',1)">😕</span>
+        <span class="stern" onclick="waehleStern('ziel',2)">😐</span>
+        <span class="stern" onclick="waehleStern('ziel',3)">😊</span>
+        <span class="stern" onclick="waehleStern('ziel',4)">🤩</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-titel">📝 Fragen</div>
+    <div class="ref-frage"><label id="ref-gut-label">Was hat gut geklappt?</label><textarea class="notiz" id="ref-gut" placeholder="z.B. ..."></textarea></div>
+    <div class="ref-frage"><label id="ref-schwer-label">Was war schwierig?</label><textarea class="notiz" id="ref-schwer" placeholder="z.B. ..."></textarea></div>
+    <div class="ref-frage"><label id="ref-anders-label">Was würde ich nächstes Mal anders machen?</label><textarea class="notiz" id="ref-anders" placeholder="z.B. ..."></textarea></div>
+    <div class="ref-frage">
+      <label>Wie gut hat die Zusammenarbeit im Team funktioniert?</label>
+      <div class="sterne" id="sterne-gruppe">
+        <span class="stern" onclick="waehleStern('gruppe',1)">😕</span>
+        <span class="stern" onclick="waehleStern('gruppe',2)">😐</span>
+        <span class="stern" onclick="waehleStern('gruppe',3)">😊</span>
+        <span class="stern" onclick="waehleStern('gruppe',4)">🤩</span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('testen')">← Zurück</button>
+    <button class="btn btn-gruen" onclick="wechsleScreen('abschluss')">🎉 Abschließen</button>
+  </div>
+</div>
+
+<!-- ===== DIN-NORMEN ===== -->
+<div class="screen" id="screen-din">
+  <div class="card">
+    <div class="card-titel" style="color:var(--orange)">🔎 DIN-Normen und Installationsbereiche</div>
+    <p>Diese Seite zeigt, wie Elektroinstallationen in echten Wohngebäuden geplant werden müssen. Alle Maße in <strong>mm</strong>.</p>
+  </div>
+
+  <div class="norm-highlight">
+    <div class="nh-title">DIN 18015</div>
+    <div class="nh-sub">Elektrische Anlagen in Wohngebäuden – Planungsgrundlagen</div>
+  </div>
+
+  <div class="din-kapitel">
+    <h3>📍 Was ist DIN 18015?</h3>
+    <p style="font-size:0.9rem;margin-bottom:8px">Die DIN 18015 ist eine technische Norm für Elektroinstallationen in Wohngebäuden. Sie legt fest, wo Leitungen verlegt werden dürfen, wo Schalter und Steckdosen sitzen sollen und wie viele Steckdosen ein Raum mindestens haben muss.</p>
+    <div class="din-box"><strong>Warum gibt es diese Norm?</strong> Wenn alle Elektrofirmen nach dem gleichen Schema arbeiten, kann jeder Elektriker sofort erkennen, wo Kabel in der Wand liegen – auch wenn er die Wohnung nicht selbst eingebaut hat. Das verhindert Unfälle beim Bohren.</div>
+  </div>
+
+  <div class="din-kapitel">
+    <h3>🖼️ Rohbau – so sieht es in echten Wänden aus</h3>
+    <p style="font-size:0.9rem;margin-bottom:8px">In einem Rohbau sieht man die Leerrohre und Verteilerdosen direkt in der Wand, bevor der Putz aufgetragen wird. Dieses Beispiel zeigt eine Küche mit vielen Anschlüssen, auch für Wasser.</p>
+ 
+    <img src="rohbau.jpg" alt="Wand im Rohbau mit sichtbaren Leerrohren und Kabeln" style="width:100%;border-radius:10px;display:block;margin:10px 0">
+   
+  </div>
+
+  <div class="din-kapitel">
+    <h3>🗺️ Installationsbereiche (DIN 18015-3)</h3>
+    <p style="font-size:0.9rem;margin-bottom:10px">Kabel verlaufen in fest definierten <strong>Bereichen</strong>. Außerhalb dieser Bereiche dürfen keine Leitungen liegen.</p>
+  
+     <img src="bereiche.jpg" alt="DIN 18015-3 Installationsbereiche mit Bemaßung" style="width:100%;border-radius:10px;display:block;margin:10px 0">
+   
+   
+  </div>
+
+  <div class="din-kapitel">
+    <h3>🎨 Farbkennzeichnung (DIN VDE 0293)</h3>
+    <table class="zonen-tabelle">
+      <thead><tr><th>Farbe</th><th>Bedeutung (230V Wechselstrom)</th><th>Euer Modell (DC)</th></tr></thead>
+      <tbody>
+        <tr><td>🟤 Braun</td><td>Phase (L) – spannungsführend</td><td><strong style="color:var(--dc-rot)">rot (+)</strong></td></tr>
+        <tr><td>🔵 Blau</td><td>Neutralleiter (N)</td><td><strong>schwarz (–)</strong></td></tr>
+        <tr><td>🟡🟢 Grün-Gelb</td><td>Schutzleiter (PE / Erdung)</td><td>entfällt (Kleinspannung)</td></tr>
+      </tbody>
+    </table>
+    <div class="din-box"><strong>Wichtig:</strong> Im Modell arbeitet ihr mit ungefährlichem Gleichstrom (DC, 4,5 V). In echten Häusern fließen 230 V Wechselstrom – das ist <strong>lebensgefährlich</strong>. Nur ausgebildetes Fachpersonal darf Elektroarbeiten durchführen!</div>
+  </div>
+
+  <div class="din-kapitel">
+    <h3>🔌 Steckdosen-Normen</h3>
+    <table class="zonen-tabelle">
+      <thead><tr><th>Vorgabe</th><th>Real (mm)</th><th>Modell 1:15 (mm)</th></tr></thead>
+      <tbody>
+        <tr><td>Steckdose Standardhöhe</td><td>300</td><td class="val">20 mm</td></tr>
+        <tr><td>Lichtschalter Höhe</td><td>1 050</td><td class="val">70 mm</td></tr>
+        <tr><td>Abstand Schalter–Tür</td><td>150</td><td class="val">10 mm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="border-left:4px solid var(--orange)">
+    <div class="card-titel">📝 Meine Notizen</div>
+    <textarea class="notiz" id="din-notizen" placeholder="Was habe ich gelernt? Was war neu für mich?"></textarea>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-outline btn-sm" onclick="wechsleScreen('planung')">← Zur Planung</button>
+  </div>
+</div>
+
+<!-- ===== ABSCHLUSS ===== -->
+<div class="screen" id="screen-abschluss">
+  <div class="card abschluss-box">
+    <div class="ab-icon">🏆</div>
+    <h2>Projekt abgeschlossen!</h2>
+    <p id="ab-gruppe" style="color:var(--text-hell);font-size:1rem;margin:4px 0 14px"></p>
+    <div class="stats-box" id="ab-stats"></div>
+    <div class="naechster-box">
+      <h4>💬 Was kommt als nächstes?</h4>
+      <p>Das Zimmer ist fertig – und das war erst der Anfang! Sprich mit deiner Lehrkraft, was ihr als Nächstes hinzufügen wollt:</p>
+      <ul style="padding-left:18px;margin-top:8px;line-height:2;font-size:0.92rem">
+        <li>3D-gedruckte Möbel</li>
+        <li>Möbel aus Holzresten</li>
+        <li>Eine Stehlampe mit LED</li>
+        <li>Eine Klingel oder einen Summer</li>
+        <li>Oder eigene Ideen!</li>
+      </ul>
+    </div>
+    <button class="btn btn-outline" onclick="neustarten()">🔄 Neu starten</button>
+  </div>
+</div>
+
+</main>
+<div class="snackbar" id="snackbar"></div>
+
+<script>
+const STORAGE_KEY='zimmermodell_v5';
+let state={
+  niveau:'',gruppe:'',ziel:'',
+  checks:{},notizen:{},sterne:{},
+  tuerWand:'',fensterWand:'',
+  testFreigegeben:false,
+  aktuellerScreen:'niveau'
+};
+
+function laden(){try{const r=localStorage.getItem(STORAGE_KEY);if(r)state={...state,...JSON.parse(r)};}catch(e){}}
+function speichern(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}}
+function neustarten(){if(confirm('Wirklich neu starten? Alle Eingaben werden gelöscht.')){localStorage.removeItem(STORAGE_KEY);location.reload();}}
+
+// ===== SCREENS =====
+function wechsleScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('aktiv'));
+  const el=document.getElementById('screen-'+id);if(el)el.classList.add('aktiv');
+  document.querySelectorAll('.phase-btn').forEach(b=>b.classList.toggle('aktiv',b.dataset.screen===id));
+  state.aktuellerScreen=id;speichern();
+  if(id==='reflexion'){const z=document.getElementById('ziel-anzeige');if(z)z.textContent=state.ziel||'(kein Ziel eingetragen)';}
+  if(id==='abschluss')bauAbschluss();
+  window.scrollTo(0,0);
+}
+
+// ===== NIVEAU =====
+const NIVEAU_CONF={
+  basis:{label:'🟦 Basis',cls:'b'},
+  vertiefung:{label:'🟧 Vertiefung',cls:'v'},
+  herausforderung:{label:'🟪 Herausforderung',cls:'h'}
+};
+
+function waehleNiveau(n,still){
+  ['basis','vertiefung','herausforderung'].forEach(x=>{
+    document.getElementById('nk-'+x)?.classList.remove('ausgewaehlt');
+    document.body.classList.remove('nb-aktiv','nv-aktiv','nh-aktiv');
+  });
+  const conf=NIVEAU_CONF[n];
+  document.getElementById('nk-'+n)?.classList.add('ausgewaehlt');
+  const clsMap={basis:'nb-aktiv',vertiefung:'nv-aktiv',herausforderung:'nh-aktiv'};
+  document.body.classList.add(clsMap[n]);
+
+  const badge=document.getElementById('anzeige-niveau');
+  if(badge){badge.textContent=conf.label;badge.className='niveau-badge '+conf.cls;}
+
+  const btn=document.getElementById('btn-niveau-weiter');
+  if(btn){btn.disabled=false;}
+  const hint=document.getElementById('niveau-weiter-hinweis');
+  if(hint)hint.style.display='none';
+
+  // Texte anpassen
+  applyNiveauTexte(n);
+
+  state.niveau=n;
+  if(!still){speichern();zeigSnackbar('Niveau: '+conf.label);}
+  aktualisiereGesamtFortschritt();
+}
+
+function applyNiveauTexte(n){
+  const isBasis=n==='basis';
+  const isVH=!isBasis;
+
+  // Start
+  document.getElementById('start-text-basis').style.display=isBasis?'block':'none';
+  document.getElementById('start-text-vertiefung').style.display=n==='vertiefung'?'block':'none';
+  document.getElementById('start-text-herausforderung').style.display=n==='herausforderung'?'block':'none';
+  const mh=document.getElementById('massstab-hinweis');
+  if(mh)mh.style.display=n==='herausforderung'?'block':'none';
+  const ze=document.getElementById('ziel-erklaerung-basis');
+  const zr=document.getElementById('ziel-erklaerung-rest');
+  if(ze)ze.style.display=isBasis?'block':'none';
+  if(zr)zr.style.display=isBasis?'none':'block';
+
+  // Planung
+  document.getElementById('pl-basis').style.display=isBasis?'block':'none';
+  document.getElementById('pl-vh').style.display=isVH?'block':'none';
+  document.getElementById('pl-stueckliste-basis').style.display=isBasis?'block':'none';
+  const pm=document.getElementById('pl-massstab');
+  if(pm)pm.style.display=n==='herausforderung'?'block':'none';
+  if(isVH){
+    document.getElementById('pl-vh-intro').textContent=n==='vertiefung'
+      ?'Ihr baut ein Zimmermodell mit Gleichstrom-Elektroinstallation. Mehrere Lampen sind unabhängig schaltbar.'
+      :'Ihr baut ein Zimmermodell im Maßstab 1:15 nach DIN 18015. Alle Positionen werden normgerecht eingemessen.';
+  }
+
+  // Bauen
+  document.getElementById('b-basis').style.display=isBasis?'block':'none';
+  document.getElementById('b-vh').style.display=isVH?'block':'none';
+
+  // Verdrahten
+  document.getElementById('v-basis').style.display=isBasis?'block':'none';
+  document.getElementById('v-vh').style.display=isVH?'block':'none';
+  document.getElementById('dc-text-basis').style.display=isBasis?'block':'none';
+  document.getElementById('dc-text-vh').style.display=isVH?'block':'none';
+
+  // Testen
+  const tTitel=document.getElementById('test-titel');
+  if(tTitel)tTitel.textContent=isBasis?'✅ Schritt 4: Testen':'✅ Phase 4: Testen & Präsentieren';
+  const tIntro=document.getElementById('test-intro');
+  if(tIntro)tIntro.textContent=isBasis
+    ?'Prüf jetzt, ob alles klappt. Hak ab, was funktioniert.'
+    :'Prüft alle Punkte. Wenn ihr fertig seid, gibt es ein Feedback für die Präsentation.';
+  document.getElementById('praes-fragen-basis').style.display=isBasis?'block':'none';
+  document.getElementById('praes-fragen-vh').style.display=isVH?'block':'none';
+  if(document.getElementById('t1-label'))document.getElementById('t1-label').textContent=isBasis?'Die LED leuchtet, wenn der Schalter an ist.':'Alle LEDs leuchten, wenn die Schalter eingeschaltet sind.';
+  if(document.getElementById('t2-label'))document.getElementById('t2-label').textContent=isBasis?'Der Schalter funktioniert sicher.':'Alle Schalter funktionieren zuverlässig.';
+  if(document.getElementById('t4-label'))document.getElementById('t4-label').textContent=isBasis?'Alle Kabel sitzen fest auf der Außenseite.':'Alle Kabel sind auf der Außenseite fixiert und verlaufen nur senkrecht/waagerecht.';
+
+  // Reflexion
+  const refIntro=document.getElementById('ref-intro');
+  if(refIntro)refIntro.textContent=isBasis?'Schau auf deine Arbeit zurück. Sei ehrlich!':'Selbstreguliertes Lernen bedeutet auch: nach der Arbeit ehrlich auf das eigene Vorgehen schauen.';
+  if(document.getElementById('ref-ziel-label'))document.getElementById('ref-ziel-label').textContent=isBasis?'Habe ich mein Ziel erreicht?':'Wie gut haben wir unser Ziel erreicht?';
+  if(document.getElementById('ref-gut-label'))document.getElementById('ref-gut-label').textContent=isBasis?'Was hat gut geklappt?':'Was hat besonders gut geklappt?';
+  if(document.getElementById('ref-schwer-label'))document.getElementById('ref-schwer-label').textContent=isBasis?'Was war schwierig für mich?':'Was war schwierig oder hat nicht sofort geklappt?';
+  if(document.getElementById('ref-anders-label'))document.getElementById('ref-anders-label').textContent=isBasis?'Was würde ich nächstes Mal anders machen?':'Was würdet ihr beim nächsten Mal anders machen?';
+}
+
+// ===== CHECKLISTE =====
+function toggleCheck(box){
+  const li=box.closest('li');const id=li?.dataset.id;const label=box.nextElementSibling;
+  const gc=!box.classList.contains('gecheckt');
+  box.classList.toggle('gecheckt',gc);box.textContent=gc?'✓':'';
+  label?.classList.toggle('gecheckt',gc);
+  if(id){state.checks[id]=gc;speichern();}
+  aktualisiereGesamtFortschritt();
+}
+function wiederherstelleChecks(){
+  document.querySelectorAll('.check-box').forEach(box=>{
+    const id=box.closest('li')?.dataset.id;
+    if(id&&state.checks[id]){box.classList.add('gecheckt');box.textContent='✓';box.nextElementSibling?.classList.add('gecheckt');}
+  });
+}
+
+// ===== TEST FREISCHALTUNG =====
+function pruefeTest(){
+  const items=['t1','t2','t3','t4'];
+  const alle=items.every(id=>state.checks[id]);
+  if(alle&&!state.testFreigegeben){
+    state.testFreigegeben=true;speichern();
+    const box=document.getElementById('fertig-box');if(box)box.style.display='block';
+    zeigSnackbar('🎉 Alle Tests bestanden!');
+  }
+}
+
+// ===== FORTSCHRITT =====
+function aktualisiereGesamtFortschritt(){
+  const alle=Array.from(document.querySelectorAll('.check-box'));
+  const sichtbar=alle.filter(b=>getComputedStyle(b.closest('li')).display!=='none');
+  const gc=sichtbar.filter(b=>b.classList.contains('gecheckt')).length;
+  const pct=sichtbar.length?Math.round(gc/sichtbar.length*100):0;
+  const balken=document.getElementById('gesamt-balken');if(balken)balken.style.width=pct+'%';
+}
+
+// ===== WANDAUSWAHL =====
+function waehleWand(typ,wand){
+  document.querySelectorAll(`[data-typ="${typ}"], [data-typ="${typ}2"]`).forEach(b=>{
+    b.classList.toggle('btn-primary',b.dataset.wand===wand);
+    b.classList.toggle('btn-outline',b.dataset.wand!==wand);
+  });
+  state[typ+'Wand']=wand;speichern();
+}
+
+// ===== STERNE =====
+function waehleStern(key,wert){state.sterne[key]=wert;speichern();aktualisiereStRneUI(key,wert);}
+function aktualisiereStRneUI(key,wert){document.querySelectorAll(`#sterne-${key} .stern`).forEach((s,i)=>s.classList.toggle('aktiv',i<wert));}
+
+// ===== NOTIZEN =====
+function initNotizen(){
+  ['ziel-heute','praes-notizen','ref-gut','ref-schwer','ref-anders','din-notizen'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.addEventListener('input',()=>{state.notizen[id]=el.value;if(id==='ziel-heute')state.ziel=el.value;speichern();});
+  });
+  const gn=document.getElementById('gruppenname');
+  if(gn)gn.addEventListener('input',()=>{state.gruppe=gn.value;document.getElementById('anzeige-gruppe').textContent=gn.value;speichern();});
+}
+
+// ===== ABSCHLUSS =====
+function bauAbschluss(){
+  const ag=document.getElementById('ab-gruppe');
+  if(ag)ag.textContent=state.gruppe?'✨ '+state.gruppe+' – super Arbeit!':'';
+  const alle=Array.from(document.querySelectorAll('.check-box'));
+  const sichtbar=alle.filter(b=>getComputedStyle(b.closest('li')).display!=='none');
+  const gc=sichtbar.filter(b=>b.classList.contains('gecheckt')).length;
+  const conf=NIVEAU_CONF[state.niveau];
+  const st=document.getElementById('ab-stats');
+  if(st)st.innerHTML=`
+    <p>📋 Aufgaben erledigt: <strong>${gc} von ${sichtbar.length}</strong></p>
+    <p>🎚️ Niveau: <strong>${conf?conf.label:'–'}</strong></p>
+    <p>🚪 Tür: <strong>${state.tuerWand||'–'}</strong> &nbsp;|&nbsp; 🪟 Fenster: <strong>${state.fensterWand||'–'}</strong></p>
+    <p>🎯 Mein Ziel: <em>${state.ziel||'–'}</em></p>
+  `;
+}
+
+// ===== SNACKBAR =====
+function zeigSnackbar(text){const sb=document.getElementById('snackbar');if(!sb)return;sb.textContent=text;sb.classList.add('sichtbar');setTimeout(()=>sb.classList.remove('sichtbar'),2400);}
+
+// ===== KI-BILD =====
+function versucheBildLaden(){
+  const container=document.getElementById('ki-bild-container');
+  if(!container)return;
+  const img=new Image();
+  img.onload=function(){
+    container.outerHTML=`<img src="projekt.png" alt="KI-generiertes Bild des Zimmermodells" style="width:100%;display:block;border-radius:12px 12px 0 0">`;
+  };
+  img.src='projekt.png';
+}
+
+// ===== UI WIEDERHERSTELLEN =====
+function uiWiederherstellen(){
+  if(state.gruppe){const gn=document.getElementById('gruppenname');if(gn)gn.value=state.gruppe;document.getElementById('anzeige-gruppe').textContent=state.gruppe;}
+  ['ziel-heute','praes-notizen','ref-gut','ref-schwer','ref-anders','din-notizen'].forEach(id=>{const el=document.getElementById(id);if(el&&state.notizen[id])el.value=state.notizen[id];});
+  if(state.niveau)waehleNiveau(state.niveau,true);
+  wiederherstelleChecks();
+  Object.entries(state.sterne).forEach(([k,v])=>aktualisiereStRneUI(k,v));
+  if(state.tuerWand)waehleWand('tuer',state.tuerWand);
+  if(state.fensterWand)waehleWand('fenster',state.fensterWand);
+  if(state.testFreigegeben){const box=document.getElementById('fertig-box');if(box)box.style.display='block';}
+  aktualisiereGesamtFortschritt();
+  pruefeTest();
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  laden();
+  uiWiederherstellen();
+  initNotizen();
+  versucheBildLaden();
+  if(state.aktuellerScreen&&state.aktuellerScreen!=='niveau')wechsleScreen(state.aktuellerScreen);
+});
+</script>
+</body>
+</html>
